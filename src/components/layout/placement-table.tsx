@@ -121,7 +121,7 @@ export async function PlacementTable({ accountId, query, creationDate }: Props) 
       versement: fmt(r.amount),
       versementEffectif: fmt(r.amount_invested),
       rachat: fmt(r.withdrawal),
-      valorisation: rt === 30 ? fmt(r.value) : null,
+      valorisation: rt === 30 ? fmtCum(r.value) : null,
       revenu: fmt(r.income),
       cumAmount: fmtCum(r.cum_amount),
       cumAmountInvested: fmtCum(r.cum_amount_invested),

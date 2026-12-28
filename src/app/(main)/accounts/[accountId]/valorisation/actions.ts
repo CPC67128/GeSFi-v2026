@@ -23,7 +23,7 @@ export async function createValorisation(
   if (!designation) return "La désignation est obligatoire.";
 
   const amount = parseFloat(amountStr.replace(/\s/g, "").replace(",", "."));
-  if (!amount || amount <= 0) return "Le montant doit être supérieur à zéro.";
+  if (Number.isNaN(amount)) return "Le montant est invalide.";
 
   const date = new Date(dateStr);
 
