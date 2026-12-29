@@ -75,6 +75,12 @@ Placement Revenu creates type 40 on the placement (`income` = amount, `amount` =
 - Rendement is computed in JS via a forward pass: tracks last valorisation snapshot + `Σ amount_invested − Σ withdrawal` since that snapshot, then `(estimated + Σ income + Σ withdrawal) / Σ versement − 1`.
 - Sidebar shows the latest `value` from `record_type = 30` for placement accounts (live query, not `CALC_balance`).
 
+## Editing transactions
+- Route `src/app/(main)/accounts/[accountId]/edit/[recordGroupId]/` reuses `NewExpenseForm` via its `initialValues` + `serverAction` props. Only types 12/22 are editable.
+- Update keeps `record_group_id` and the original `user_id`; lines are updated in place per category, cleared ones soft-deleted (`marked_as_deleted`), new ones created — all in one `prisma.$transaction`.
+- `charge` is stored from the record author's point of view; the form shows it from the session user's. Convert with `100 - charge` when they differ.
+- Tile actions (Modifier / Supprimer) live in `src/components/layout/transaction-actions-menu.tsx`; add future per-transaction actions there. The placement table still uses `DeleteButton`.
+
 ## About page (/about)
 - Server component at `src/app/(main)/about/page.tsx`.
 - Shows: git commit/branch/date/message (via `execSync`), Node.js version, NODE_ENV, DB host/port/name/user (from env vars), DB version (live query), session user/role, server time.

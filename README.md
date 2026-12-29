@@ -93,11 +93,14 @@ Transfer creates two linked records sharing a `record_group_id`: type 20 on the 
 ## Features
 
 ### Comptes (type ≠ 10)
-- **Account view** — transaction tiles grouped by month, all users' records shown. Each tile displays the record owner's first name and confirm/delete actions. Live balance computed from `bf_record` (not `CALC_` fields).
+- **Account view** — transaction tiles grouped by month, all users' records shown. Each tile displays the record owner's first name, the confirm toggle and a "⋮" actions menu. Live balance computed from `bf_record` (not `CALC_` fields).
 - **Confirm toggle** — click the icon on a tile to confirm/unconfirm all records in the group.
-- **Soft delete** — inline confirmation on each tile; marks all records in the `record_group_id` group as deleted.
+- **Tile "⋮" menu** — *Modifier* (expense/income only) and *Supprimer*.
+- **Edit transaction** — `/accounts/[accountId]/edit/[recordGroupId]` reuses the add form, pre-filled. Saving keeps the `record_group_id` and original author, updates lines in place, soft-deletes cleared categories and creates newly filled ones in one DB transaction. Charge % is shown/stored relative to the session user (converted when editing the partner's entries).
+- **Soft delete** — picked from the tile menu, then confirmed inline; marks all records in the `record_group_id` group as deleted.
 - **Add transaction** — separate "Dépense" and "Revenu" entry points; form opens with the correct mode pre-selected. Amount formula supports both `.` and `,` as decimal separator. Confirmed is checked by default.
 - **Designation autocomplete** — suggests past entries (contains search) as you type; clears after a selection is made.
+- **Account tools menu** — "⋮" in the account header: verify a Fortuneo CSV export, verify a pasted "différé cartes" list, find likely duplicates (same amount within 5 days).
 - **Transfer** — creates two linked records (type 20 / type 10) with a shared `record_group_id`. Supports real accounts and virtual "Compte inconnu" sentinels. Source/dest sorted by user preference.
 
 ### Placements (type = 10)
@@ -108,6 +111,7 @@ Transfer creates two linked records sharing a `record_group_id`: type 20 on the 
 - **Header** — shows the most recent valorisation value and its date instead of a balance.
 - **Dépôt** — creates type 20 on the source compte courant (debit date) + type 10 on the placement (effective date, `amount_invested` field). Only type-1 accounts owned by the current user are listed as source.
 - **Revenu** — creates type 40 on the placement (`income` = amount, `amount` = 0) + type 12 on the target compte. Effective date is mirrored to arrival date automatically.
+- **Valorisation** — single type 30 record (`value` field). Zero and negative values are allowed.
 
 ### Sidebar
 - Accounts split into "Comptes" / "Placements" tabs; "Comptes" selected by default.
@@ -137,7 +141,11 @@ src/
         [accountId]/
           page.tsx          # Account page with transaction tiles
           new/              # Add expense/income form
+          edit/[recordGroupId]/  # Edit expense/income (reuses the add form)
           transfer/         # Transfer between accounts
+          deposit/ revenue/ withdrawal/ valorisation/  # Placement actions
+          verify-csv-fortuneo/ verify-carte-differe/ find-duplicates/  # Account tools
+      balance/ patrimoine/ statistiques/ about/
     (admin)/          # Admin area — accounts, categories, users CRUD
     api/
       designations/   # Autocomplete suggestions for designation field
@@ -149,7 +157,7 @@ src/
     request.ts        # next-intl locale config (fixed to "fr")
   components/
     layout/           # Sidebar, AccountNav, TransactionTile, PlacementTable,
-                      # ConfirmButton, DeleteButton, DesignationInput, etc.
+                      # TransactionActionsMenu, ConfirmButton, DesignationInput, etc.
     ui/               # shadcn/ui components
   lib/
     prisma.ts         # Prisma singleton (server-only)
