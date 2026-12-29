@@ -1,7 +1,5 @@
-import Link from "next/link";
-import { Pencil } from "lucide-react";
 import { ConfirmButton } from "./confirm-button";
-import { DeleteButton } from "./delete-button";
+import { TransactionActionsMenu } from "./transaction-actions-menu";
 
 export type TransactionLine = { category: string; amount: number; userCharge?: number };
 
@@ -51,18 +49,7 @@ export function TransactionTile({
     }`}>
       {/* Designation + total */}
       <div className="flex items-start justify-between gap-4">
-        <div className="flex items-center gap-1 min-w-0">
-          <span className="text-sm font-medium truncate">{transaction.designation}</span>
-          {editable && (transaction.record_type === 12 || transaction.record_type === 22) && (
-            <Link
-              href={`/accounts/${accountId}/edit/${transaction.record_group_id}`}
-              title="Modifier"
-              className="inline-flex shrink-0 items-center justify-center h-5 w-5 rounded text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
-            >
-              <Pencil size={12} />
-            </Link>
-          )}
-        </div>
+        <span className="text-sm font-medium truncate">{transaction.designation}</span>
         <span
           className={
             isCredit
@@ -86,9 +73,14 @@ export function TransactionTile({
               confirmed={transaction.confirmed}
             />
           )}
-          <DeleteButton
+          <TransactionActionsMenu
             recordGroupId={transaction.record_group_id}
             accountId={accountId}
+            editHref={
+              editable && (transaction.record_type === 12 || transaction.record_type === 22)
+                ? `/accounts/${accountId}/edit/${transaction.record_group_id}`
+                : undefined
+            }
           />
         </div>
       </div>
