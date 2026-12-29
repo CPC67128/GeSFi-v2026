@@ -41,6 +41,9 @@
     "title": "Ajouter une transaction",
     "back": "Retour"
   },
+  "EditExpensePage": {
+    "title": "Modifier la transaction"
+  },
   "NewExpenseForm": {
     "expense": "Dépense",
     "income": "Revenu",

@@ -7,17 +7,19 @@ type Props = {
   name: string;
   placeholder?: string;
   required?: boolean;
+  defaultValue?: string;
 };
 
-export function DesignationInput({ name, placeholder, required }: Props) {
-  const [value, setValue] = useState("");
+export function DesignationInput({ name, placeholder, required, defaultValue }: Props) {
+  const [value, setValue] = useState(defaultValue ?? "");
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const abortRef = useRef<AbortController | null>(null);
-  const justSelectedRef = useRef(false);
+  // A pre-filled value counts as "selected": no suggestions until the user types.
+  const justSelectedRef = useRef(!!defaultValue);
 
   const fetchSuggestions = useCallback(async (q: string) => {
     if (q.length < 2 || justSelectedRef.current) {

@@ -58,28 +58,50 @@ function computeAmounts(
 }
 
 type ServerAction = (prevState: string | undefined, formData: FormData) => Promise<string | undefined>;
-type Props = { accountId: string; categories: Category[]; initialMode?: Mode; serverAction?: ServerAction };
+// Pre-filled values when editing an existing transaction.
+// `charges` are from the session user's point of view, keyed by category_id.
+export type ExpenseInitialValues = {
+  date: string; // YYYY-MM-DD
+  designation: string;
+  confirmed: boolean;
+  formulas: Record<string, string>;
+  charges: Record<string, number>;
+};
 
-export function NewExpenseForm({ accountId, categories, initialMode = "expense", serverAction }: Props) {
+type Props = {
+  accountId: string;
+  categories: Category[];
+  initialMode?: Mode;
+  serverAction?: ServerAction;
+  initialValues?: ExpenseInitialValues;
+};
+
+export function NewExpenseForm({ accountId, categories, initialMode = "expense", serverAction, initialValues }: Props) {
   const t = useTranslations("NewExpenseForm");
   const action = serverAction ?? createExpense.bind(null, accountId);
   const [error, formAction, pending] = useActionState(action, undefined);
   const [mode, setMode] = useState<Mode>(initialMode);
-  const [formulas, setFormulas] = useState<Record<string, string>>({});
-  const [confirmed, setConfirmed] = useState(true);
+  const [formulas, setFormulas] = useState<Record<string, string>>(initialValues?.formulas ?? {});
+  const [confirmed, setConfirmed] = useState(initialValues?.confirmed ?? true);
+  const isEdit = initialValues !== undefined;
 
   useEffect(() => {
+    if (isEdit) return; // editing shows the record's own state, not the saved preference
     const saved = localStorage.getItem("gesfi:confirmed");
     if (saved !== null) setConfirmed(saved === "true");
-  }, []);
+  }, [isEdit]);
 
   function handleConfirmed(checked: boolean) {
     setConfirmed(checked);
-    localStorage.setItem("gesfi:confirmed", String(checked));
+    if (!isEdit) localStorage.setItem("gesfi:confirmed", String(checked));
   }
 
   const today = new Date().toISOString().split("T")[0];
-  const visible = categories.filter((c) => c.type === CATEGORY_TYPE[mode]);
+  // When editing, always show categories that carry an amount, even if their
+  // type doesn't match the mode — otherwise their lines would be dropped on save.
+  const visible = categories.filter(
+    (c) => c.type === CATEGORY_TYPE[mode] || (initialValues?.formulas[c.category_id] ?? "") !== ""
+  );
 
   const grouped = visible.reduce<Record<string, Category[]>>((acc, cat) => {
     (acc[cat.link_type] ??= []).push(cat);
@@ -136,11 +158,16 @@ export function NewExpenseForm({ accountId, categories, initialMode = "expense",
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-2">
           <Label>{t("dateLabel")}</Label>
-          <DatePicker name="date" defaultValue={today} />
+          <DatePicker name="date" defaultValue={initialValues?.date ?? today} />
         </div>
         <div className="space-y-2">
           <Label htmlFor="designation">{t("designationLabel")}</Label>
-          <DesignationInput name="designation" placeholder={t("designationPlaceholder")} required />
+          <DesignationInput
+            name="designation"
+            placeholder={t("designationPlaceholder")}
+            defaultValue={initialValues?.designation}
+            required
+          />
         </div>
         <div className="flex items-center gap-2 sm:col-span-2">
           <input id="confirmed" name="confirmed" type="checkbox" className="h-4 w-4"
@@ -202,7 +229,7 @@ export function NewExpenseForm({ accountId, categories, initialMode = "expense",
                     min="0"
                     max="100"
                     step="1"
-                    defaultValue={cat.link_type === "DUO" ? 50 : 100}
+                    defaultValue={initialValues?.charges[cat.category_id] ?? (cat.link_type === "DUO" ? 50 : 100)}
                     placeholder="%"
                     className="text-right"
                   />
